@@ -4,8 +4,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 class FeedBatch(Base):
     __tablename__ = "feed_batches"
+    __table_args__ = (UniqueConstraint("batch_ref", "source_name", name="uq_batch_source"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    batch_ref: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    batch_ref: Mapped[str] = mapped_column(String(80), index=True)
     source_name: Mapped[str] = mapped_column(String(40), index=True)
     file_name: Mapped[str] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(24), default="received", index=True)
