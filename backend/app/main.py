@@ -13,6 +13,8 @@ from app.services import overview, quality_report, daily_volume, reconciliation_
 settings=get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.app_env=="production" and settings.database_url.startswith("sqlite"):
+        raise RuntimeError("Production requires a persistent PostgreSQL DATABASE_URL; SQLite is local-development only.")
     Base.metadata.create_all(bind=engine)
     if settings.app_env=="development": seed()
     yield
