@@ -7,6 +7,7 @@ from app.database import Base, engine, get_db
 from app import models
 from app.seed import seed
 from app.schemas import OverviewOut, TransactionOut
+from app.reconciliation import ReconciliationRequest, compare_records
 from app.services import overview, quality_report, daily_volume, reconciliation_report
 
 settings=get_settings()
@@ -41,3 +42,7 @@ def get_quality(db:Session=Depends(get_db)): return quality_report(db)
 
 @app.get("/api/v1/reconciliation")
 def get_reconciliation(db:Session=Depends(get_db)): return reconciliation_report(db)
+
+@app.post("/api/v1/reconciliation/compare")
+def compare_reconciliation(payload:ReconciliationRequest):
+    return compare_records(payload.source,payload.ledger,payload.tolerance)
