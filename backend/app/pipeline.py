@@ -11,7 +11,7 @@ SOURCES = {"processor", "ledger"}
 CURRENCIES = {"USD", "EUR", "GBP", "INR"}
 def process_feed(db: Session, path: str | Path, source_name: str, batch_ref: str) -> dict:
     if source_name not in SOURCES: raise ValueError("source_name must be processor or ledger")
-    existing = db.scalar(select(FeedBatch).where(FeedBatch.batch_ref == batch_ref))
+    existing = db.scalar(select(FeedBatch).where(FeedBatch.batch_ref == batch_ref, FeedBatch.source_name == source_name))
     if existing: return batch_summary(existing, duplicate_submission=True)
     batch = FeedBatch(batch_ref=batch_ref, source_name=source_name, file_name=Path(path).name, status="processing")
     db.add(batch); db.flush()
