@@ -61,8 +61,10 @@ def reconcile_batch(db: Session, batch_ref: str, tolerance: float = 0.01) -> dic
         elif abs(float(a["amount"]) - float(b["amount"])) > tolerance: kind = "amount_mismatch"
         else: continue
         existing = db.scalar(select(ReconciliationException).where(ReconciliationException.batch_ref == batch_ref, ReconciliationException.transaction_ref == ref, ReconciliationException.exception_type == kind))
-        if not existing: db.add(ReconciliationException(batch_ref=batch_ref, transaction_ref=ref, exception_type=kind, processor_amount=float(a["amount"]) if a else None, ledger_amount=float(b["amount"]) if b else None))
-        found.append({"transaction_ref": ref, "exception_type": kind, "processor_amount": float(a["amount"]) if a else None, "ledger_amount": float(b["amount"]) if b else None})
+        if not existing:
+            existing = ReconciliationException(batch_ref=batch_ref, transaction_ref=ref, exception_type=kind, processor_amount=float(a["amount"]) if a else None, ledger_amount=float(b["amount"]) if b else None)
+            db.add(existing); db.flush()
+        found.append({"id": existing.id, "transaction_ref": ref, "exception_type": kind, "processor_amount": float(a["amount"]) if a else None, "ledger_amount": float(b["amount"]) if b else None})
     db.commit()
     matched = len(set(p) & set(l)) - sum(x["exception_type"] in {"amount_mismatch", "currency_mismatch"} for x in found)
     return {"batch_ref": batch_ref, "status": "matched" if not found else "review_required", "processor_count": len(p), "ledger_count": len(l), "matched_count": matched, "exception_count": len(found), "exceptions": found}
