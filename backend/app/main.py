@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
     if settings.app_env=="production" and settings.database_url.startswith("sqlite"):
         raise RuntimeError("Production requires a persistent PostgreSQL DATABASE_URL; SQLite is local-development only.")
     Base.metadata.create_all(bind=engine)
-    if settings.app_env=="development": seed()
+    if settings.app_env in {"development","demo"}: seed()
     yield
 
 app=FastAPI(title="Financial Data Platform API",version="0.1.0",
