@@ -57,7 +57,7 @@ def reconcile_batch(db: Session, batch_ref: str, tolerance: float = 0.01) -> dic
         a, b = p.get(ref), l.get(ref)
         if a is None: kind = "missing_in_processor"
         elif b is None: kind = "missing_in_ledger"
-        elif a["currency"] != b["currency"]: kind = "currency_mismatch"
+        elif str(a["currency"]).upper() != str(b["currency"]).upper(): kind = "currency_mismatch"
         elif abs(float(a["amount"]) - float(b["amount"])) > tolerance: kind = "amount_mismatch"
         else: continue
         existing = db.scalar(select(ReconciliationException).where(ReconciliationException.batch_ref == batch_ref, ReconciliationException.transaction_ref == ref, ReconciliationException.exception_type == kind))
