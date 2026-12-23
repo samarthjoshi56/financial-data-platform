@@ -13,3 +13,8 @@ def test_reconciliation_matches_and_detects_differences():
 def test_reconciliation_rejects_duplicate_keys():
     rows=[ReconciliationRow(transaction_ref="a",amount=1),ReconciliationRow(transaction_ref="a",amount=2)]
     with pytest.raises(ValueError): compare_records(rows,[])
+
+def test_reconciliation_handles_empty_sources():
+    result=compare_records([],[])
+    assert result["status"]=="matched"
+    assert result["source_count"]==0 and result["ledger_count"]==0
