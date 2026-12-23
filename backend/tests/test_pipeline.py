@@ -2,7 +2,7 @@ import pandas as pd
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.database import Base
-from app.pipeline import process_feed, reconcile_batch
+from app.pipeline import process_feed, reconcile_batch, resolve_exception, operational_status
 def test_independent_feeds_detect_missing_and_amount_mismatch(tmp_path):
     engine=create_engine("sqlite://"); Base.metadata.create_all(engine); Session=sessionmaker(bind=engine)
     processor=tmp_path/"processor.csv"; ledger=tmp_path/"ledger.csv"
@@ -13,4 +13,4 @@ def test_independent_feeds_detect_missing_and_amount_mismatch(tmp_path):
         assert process_feed(db,ledger,"ledger","batch-1")["rows_accepted"] == 2
         result=reconcile_batch(db,"batch-1")
     assert result["status"]=="review_required"
-    assert {x["exception_type"] for x in result["exceptions"]}=={"amount_mismatch","missing_in_ledger","missing_in_processor"}
+    assert {x["exception_type"] for x in result["exceptions"]}=={"amount_mismatch","missing_in_ledger","missing_in_processor"}\n    exception_id=result["exceptions"][0]["id"]\n    assert resolve_exception(db, exception_id, "Reviewed against settlement evidence")["status"] == "resolved"
