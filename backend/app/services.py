@@ -35,8 +35,7 @@ def daily_volume(db: Session, days: int=14) -> list[dict]:
 
 def reconciliation_report(db: Session) -> dict:
     rows=db.query(Transaction).all()
-    if not rows:return {"batch_count":0,"matched":0,"missing":0,"variance":0.0,"status":"no_data"}
-    frame=pd.DataFrame([{"batch":r.batch_id,"ref":r.transaction_ref} for r in rows])
-    grouped=frame.groupby("batch").agg(source_count=("ref","count"),ledger_count=("ref","nunique"))
-    matched=int(grouped.ledger_count.sum()); missing=int((grouped.source_count-grouped.ledger_count).sum())
-    return {"batch_count":len(grouped),"matched":matched,"missing":missing,"variance":0.0,"status":"matched" if missing==0 else "review_required"}
+    batches=len({r.batch_id for r in rows})
+    # A source batch is not proof of settlement. Do not report a match until
+    # independent ledger records are supplied to the comparison endpoint.
+    return {"batch_count":batches,"matched":0,"missing":0,"variance":0.0,"status":"awaiting_ledger"}
