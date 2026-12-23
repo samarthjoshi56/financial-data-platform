@@ -4,7 +4,7 @@ import { UploadCloud, Play, AlertTriangle, CheckCircle2, FileText, RefreshCw } f
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 type FeedResult = { batch_ref:string; source_name:string; status:string; rows_received:number; rows_accepted:number; rows_rejected:number; duplicate_submission?:boolean };
-type Recon = { batch_ref:string; status:string; processor_count?:number; ledger_count?:number; matched_count?:number; exception_count?:number; exceptions:Array<{transaction_ref:string;exception_type:string;processor_amount:number|null;ledger_amount:number|null}> };
+type Recon = { batch_ref:string; status:string; processor_count?:number; ledger_count?:number; matched_count?:number; exception_count?:number; exceptions:Array<{id:number|null;transaction_ref:string;exception_type:string;processor_amount:number|null;ledger_amount:number|null}> };
 export default function OperationsPage(){
  const [batch,setBatch]=useState("demo-001");
  const [processor,setProcessor]=useState<File|null>(null);
@@ -23,7 +23,7 @@ export default function OperationsPage(){
    setFeeds(old=>[...old.filter(x=>!(x.source_name===source&&x.batch_ref===batch)),body]);
   }catch(e){setError(e instanceof Error?e.message:"Upload failed");}finally{setBusy("");}
  }
- async function reconcile(){
+ async function resolve(id:number){\n  const note=window.prompt("Resolution note (required):"); if(!note||note.trim().length<3)return;\n  setBusy("resolve");setError("");\n  try{const response=await fetch(`${API}/api/v1/exceptions/${id}/resolve`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({note})});const body=await response.json();if(!response.ok)throw new Error(body.detail||"Could not resolve exception");await reconcile();}\n  catch(e){setError(e instanceof Error?e.message:"Could not resolve exception");}finally{setBusy("");}\n }\n async function reconcile(){
   setBusy("reconcile");setError("");
   try{
    const response=await fetch(`${API}/api/v1/reconciliation/run?batch_ref=${encodeURIComponent(batch)}`,{method:"POST"});
@@ -61,7 +61,7 @@ export default function OperationsPage(){
    {recon&&<section className="mt-5 rounded-2xl border border-[#e5e5e7] bg-white p-5 shadow-sm">
     <div className="mb-5 flex items-center gap-2"><CheckCircle2 size={19} className={recon.status==="matched"?"text-green-600":"text-amber-600"}/><h2 className="font-semibold">Result: {recon.status.replaceAll("_"," ")}</h2></div>
     {recon.status==="awaiting_both_feeds"?<p className="text-sm text-[#6e6e73]">Upload both feeds with this batch reference before comparison.</p>:<div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">{[["Processor rows",recon.processor_count],["Ledger rows",recon.ledger_count],["Matched",recon.matched_count],["Exceptions",recon.exception_count]].map(([label,value])=><div key={String(label)} className="rounded-xl bg-[#f5f5f7] p-4"><p className="text-xs text-[#6e6e73]">{label}</p><p className="mt-1 text-2xl font-semibold">{value??0}</p></div>)}</div>}
-    {!!recon.exceptions?.length&&<div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b text-xs text-[#86868b]"><tr><th className="py-3">Transaction</th><th>Exception</th><th>Processor</th><th>Ledger</th></tr></thead><tbody>{recon.exceptions.map(row=><tr key={row.transaction_ref+row.exception_type} className="border-b last:border-0"><td className="py-3 font-medium">{row.transaction_ref}</td><td><span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-800">{row.exception_type.replaceAll("_"," ")}</span></td><td>{money(row.processor_amount)}</td><td>{money(row.ledger_amount)}</td></tr>)}</tbody></table></div>}
+    {!!recon.exceptions?.length&&<div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="border-b text-xs text-[#86868b]"><tr><th className="py-3">Transaction</th><th>Exception</th><th>Processor</th><th>Ledger</th><th>Action</th></tr></thead><tbody>{recon.exceptions.map(row=><tr key={row.transaction_ref+row.exception_type} className="border-b last:border-0"><td className="py-3 font-medium">{row.transaction_ref}</td><td><span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-800">{row.exception_type.replaceAll("_"," ")}</span></td><td>{money(row.processor_amount)}</td><td>{money(row.ledger_amount)}</td><td>{row.id!==null&&<button onClick={()=>resolve(row.id!)} className="rounded-full border border-[#d2d2d7] px-3 py-1 text-xs">Resolve</button>}</td></tr>)}</tbody></table></div>}
    </section>}
    <p className="mt-8 text-xs text-[#86868b]">Synthetic demonstration data only. Do not upload real payment card or customer data.</p>
   </div>
