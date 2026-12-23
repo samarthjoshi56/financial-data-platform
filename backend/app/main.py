@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import Base, engine, get_db
@@ -10,7 +11,7 @@ from app import models, domain
 from app.seed import seed
 from app.schemas import OverviewOut, TransactionOut
 from app.reconciliation import ReconciliationRequest, compare_records
-from app.pipeline import process_feed, reconcile_batch, operational_status
+from app.pipeline import process_feed, reconcile_batch, operational_status, resolve_exception
 from app.services import overview, quality_report, daily_volume, reconciliation_report
 
 settings=get_settings()
@@ -82,3 +83,13 @@ def run_reconciliation(batch_ref:str=Query(min_length=1,max_length=80),
 @app.get("/api/v1/operations")
 def get_operations(db:Session=Depends(get_db)):
     return operational_status(db)
+
+class ResolutionRequest(BaseModel):
+    note: str = Field(min_length=3, max_length=1000)
+
+@app.post("/api/v1/exceptions/{exception_id}/resolve")
+def close_exception(exception_id: int, payload: ResolutionRequest, db: Session = Depends(get_db)):
+    try:
+        return resolve_exception(db, exception_id, payload.note)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
