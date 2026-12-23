@@ -18,7 +18,7 @@ class FeedBatch(Base):
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
 class RawFeedRecord(Base):
     __tablename__ = "raw_feed_records"
-    __table_args__ = (UniqueConstraint("source_name", "source_record_id", name="uq_raw_source_record"), Index("ix_raw_batch_source", "batch_ref", "source_name"))
+    __table_args__ = (UniqueConstraint("batch_ref", "source_name", "source_record_id", name="uq_raw_source_record"), Index("ix_raw_batch_source", "batch_ref", "source_name"))
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     batch_ref: Mapped[str] = mapped_column(String(80), index=True)
     source_name: Mapped[str] = mapped_column(String(40), index=True)
