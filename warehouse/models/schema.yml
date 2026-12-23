@@ -1,0 +1,29 @@
+version: 2
+sources:
+  - name: raw
+    schema: financial_raw
+    tables:
+      - name: transactions
+        description: Synthetic transaction events loaded from validated batches.
+        columns:
+          - name: transaction_ref
+            tests: [not_null, unique]
+          - name: amount
+            tests: [not_null]
+          - name: currency
+            tests: [not_null]
+models:
+  - name: stg_transactions
+    columns:
+      - name: transaction_id
+        tests: [not_null, unique]
+      - name: amount
+        tests:
+          - not_null
+  - name: fct_transaction_daily
+    columns:
+      - name: transaction_date
+        tests: [not_null]
+      - name: transaction_count
+        tests:
+          - not_null
